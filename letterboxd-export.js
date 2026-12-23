@@ -7,7 +7,9 @@ const LETTERBOXD_USERNAME = "username";
 const TASTE_DEFAULT_STATUS = null;
 
 import got from "got";
-import * as cheerio from "cheerio";
+import { parseDocument } from "htmlparser2";
+import { selectAll, selectOne } from "css-select";
+import { textContent } from "domutils";
 import { findMovie, upsertMovie } from "./db.js";
 
 const LETTERBOXD_FILMS_BASE = `https://letterboxd.com/${LETTERBOXD_USERNAME}/films/`;
@@ -17,33 +19,29 @@ let LETTERBOXD_MAX_PAGES = 0;
 const getLetterboxdPage = async ({ page }) => {
   const url = `${LETTERBOXD_FILMS_BASE}${page > 1 ? `page/${page}/` : ""}`;
   const response = await got(url, { retry: { limit: 3 } });
-  const $ = cheerio.load(response.body);
-  return { $ };
+  return parseDocument(response.body);
 };
 
-const handleLetterBoxdResponse = ({ $ }) => {
+const handleLetterBoxdResponse = document => {
   if (!LETTERBOXD_MAX_PAGES) {
     LETTERBOXD_MAX_PAGES = parseInt(
-      $(".paginate-page:last-child")
-        .text()
-        .trim()
+      textContent(selectAll(".paginate-page:last-child", document)).trim()
     );
   }
 
-  $(".poster-list > li").each((i, el) => {
-    const $li = $(el);
-    const $img = $("img.image", $li);
-    const $poster = $(".film-poster", $li);
-    const $ratingEl= $(".poster-viewingdata > .rating", $li);
+  selectAll(".poster-list > li", document).forEach(li => {
+    const img = selectOne("img.image", li);
+    const poster = selectOne(".film-poster", li);
+    const ratingEl = selectOne(".poster-viewingdata > .rating", li);
 
-    const letterboxdId = parseInt($poster.data("filmId"));
+    const letterboxdId = parseInt(poster?.attribs["data-film-id"]);
 
     let letterboxdRating = 0;
-    if($ratingEl.prop('name') !== undefined){
-        const ratingStr = $ratingEl.attr('class')
+    if (ratingEl) {
+        const ratingStr = ratingEl.attribs.class;
         letterboxdRating = parseInt(ratingStr.substring(ratingStr.lastIndexOf('-') + 1));
     }
-    const title = $img.attr("alt");
+    const title = img?.attribs.alt;
     const found = findMovie(letterboxdId);
 
     const updatedObj = { title, letterboxdRating };

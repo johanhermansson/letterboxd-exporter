@@ -13,12 +13,14 @@
   "author": "Johan Hermansson <johan@sumway.se>",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "dependencies": {
     "async": "^3.2.6",
-    "cheerio": "^1.2.0",
     "cookie": "^1.1.1",
-    "got": "^15.0.5"
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.2",
+    "got": "^15.0.5",
+    "htmlparser2": "^12.0.0"
   }
 }
